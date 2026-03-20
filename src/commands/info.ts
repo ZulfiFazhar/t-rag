@@ -38,6 +38,7 @@ export function handleHelpCommand() {
     "/models     - Mengganti, menambah, edit, hapus Model kustom",
     "/embeddings - Mengganti, menambah, edit, hapus Model Embedding",
     "/baseurl    - Mengecek dan mengubah target API endpoint",
+    "/scan       - Mengunggah file PDF dan memprosesnya",
     "/apikey     - Menyetel atau menghapus API Key",
     "/help       - Menampilkan bantuan ini",
   ].join("\n");

@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { readFile } from "node:fs/promises";
 // @ts-ignore
-import { PDFParse } from "pdf-parse";
+import PDFParser from "pdf2json";
 import { Document } from "@langchain/core/documents";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { MemoryVectorStore } from "@langchain/classic/vectorstores/memory";
@@ -12,25 +12,25 @@ import { MemoryVectorStore } from "@langchain/classic/vectorstores/memory";
 import { activeEmbeddingModel, setActiveDocument } from "../llm/engine";
 
 async function loadPDF(filePath: string): Promise<Document[]> {
-  try {
-    const dataBuffer = await readFile(filePath);
-    
-    // PERBAIKAN: Konversi Buffer bawaan Node.js menjadi tipe Uint8Array
-    const uint8Array = new Uint8Array(dataBuffer);
-    
-    // Kembalikan ke format object { data: ... }
-    const parser = new PDFParse({ data: uint8Array });
-    const data = await parser.getText();
-    
-    return [
-      new Document({
-        pageContent: data.text,
-        metadata: { source: filePath },
-      }),
-    ];
-  } catch (e) {
-    throw new Error(`Gagal membaca PDF: ${e}`);
-  }
+  return new Promise((resolve, reject) => {
+    const pdfParser = new PDFParser(null, true);
+
+    pdfParser.on("pdfParser_dataError", (errData: any) => {
+      reject(new Error(errData.parserError));
+    });
+
+    pdfParser.on("pdfParser_dataReady", () => {
+      const text = pdfParser.getRawTextContent();
+      resolve([
+        new Document({
+          pageContent: text,
+          metadata: { source: filePath },
+        }),
+      ]);
+    });
+
+    pdfParser.loadPDF(filePath);
+  });
 }
 
 export async function handleScanCommand() {

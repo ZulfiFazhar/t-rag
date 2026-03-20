@@ -1,3 +1,5 @@
+import "./core/polyfill";
+
 import * as p from "@clack/prompts";
 import color from "picocolors";
 import { SystemMessage, HumanMessage } from "@langchain/core/messages";

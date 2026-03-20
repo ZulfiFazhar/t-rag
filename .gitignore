@@ -33,7 +33,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # Finder (MacOS) folder config
 .DS_Store
 
-vscry-bot
-vscry-bot.exe
+t-rag.exe
+t-rag
 
 config.json
