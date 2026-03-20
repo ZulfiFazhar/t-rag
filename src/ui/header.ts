@@ -2,7 +2,7 @@ import color from "picocolors";
 import { configManager } from "../core/config";
 import { appState } from "../core/state";
 import { ASCII_TITLE } from "./theme";
-import { activeChatModel } from "../llm/engine";
+import { activeChatModel, activeDocumentName } from "../llm/engine";
 
 export function renderHeader() {
   console.clear();
@@ -32,6 +32,13 @@ export function renderHeader() {
     );
     console.log(
       `${color.gray("│")}  ${color.dim("󱡶  Embedding Model  : ")}${color.green(currentEmbedModel)}`,
+    );
+
+    const docStatus = activeDocumentName
+      ? color.cyan(activeDocumentName)
+      : color.dim("Kosong (Tidak ada RAG)");
+    console.log(
+      `${color.gray("│")}  ${color.dim("  Dokumen Aktif    : ")}${docStatus}`,
     );
   } else {
     console.log(

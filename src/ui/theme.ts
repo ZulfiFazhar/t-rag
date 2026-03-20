@@ -17,6 +17,7 @@ export const COMMANDS_LIST = [
   "/baseurl",
   "/provider",
   "/apikey",
+  "/scan",
   "/info",
   "/help",
 ];

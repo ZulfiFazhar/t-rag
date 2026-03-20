@@ -1,7 +1,7 @@
 import * as p from "@clack/prompts";
 import color from "picocolors";
-import { configManager } from "../core/config.js";
-import { appState } from "../core/state.js";
+import { configManager } from "../core/config";
+import { appState } from "../core/state";
 
 export async function handleProviderCommand(activeProvider: string) {
   const allConfigs = configManager.data.configs;

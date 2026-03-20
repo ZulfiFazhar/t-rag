@@ -8,6 +8,7 @@ import { handleEmbeddingsCommand } from "./embeddings";
 import { handleBaseUrlCommand } from "./baseUrl";
 import { handleApiKeyCommand } from "./apiKey";
 import { handleInfoCommand, handleHelpCommand } from "./info";
+import { handleScanCommand } from "./scan";
 import { initializeClients, activeChatModel } from "../llm/engine";
 import { renderHeader } from "../ui/header";
 
@@ -33,6 +34,10 @@ export async function processCommand(command: string) {
       break;
     case "/apikey":
       await handleApiKeyCommand(activeProvider);
+      break;
+    case "/scan":
+      await handleScanCommand();
+      needsReconnect = false;
       break;
     case "/info":
       handleInfoCommand(activeProvider);

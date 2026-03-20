@@ -1,13 +1,17 @@
 import * as p from "@clack/prompts";
 import color from "picocolors";
-import { HumanMessage } from "@langchain/core/messages";
+import { SystemMessage, HumanMessage } from "@langchain/core/messages";
 
 import { configManager } from "./core/config";
 import { appState } from "./core/state";
 import { getLiveInput } from "./ui/live-prompt";
 import { streamLLMResponse } from "./ui/typewriter";
 import { processCommand } from "./commands/index";
-import { initializeClients, activeChatModel } from "./llm/engine";
+import {
+  initializeClients,
+  activeChatModel,
+  activeVectorStore,
+} from "./llm/engine";
 import { renderHeader } from "./ui/header";
 
 async function main() {
@@ -49,12 +53,43 @@ async function main() {
     s.start(`Sedang berpikir...`);
 
     try {
-      const stream = await activeChatModel.stream([
-        new HumanMessage(userInput),
-      ]);
+      let promptMessages: any[] = [];
+      let contextText = "";
+
+      // LOGIKA RAG (RETRIEVAL)
+      if (activeVectorStore) {
+        s.message("Mencari referensi dokumen yang relevan...");
+        // Cari 3 potongan teks paling relevan
+        const results = await activeVectorStore.similaritySearch(userInput, 3);
+
+        if (results.length > 0) {
+          contextText = results
+            .map((r, i) => `[Referens ${i + 1}]:\n${r.pageContent}`)
+            .join("\n\n");
+
+          const ragSystemPrompt = `Gunakan konteks dokumen berikut untuk menjawab pertanyaan pengguna secara akurat. Jika jawaban tidak ada di dalam konteks, katakan bahwa Anda tidak mengetahuinya berdasarkan dokumen, lalu jawab dengan pengetahuan umum Anda.\n\nKONTEKS DOKUMEN:\n${contextText}`;
+
+          promptMessages.push(new SystemMessage(ragSystemPrompt));
+        }
+      }
+
+      // Masukkan pertanyaan pengguna
+      promptMessages.push(new HumanMessage(userInput));
+
+      s.message("Menghasilkan jawaban...");
+      const stream = await activeChatModel.stream(promptMessages);
 
       s.stop(color.dim(`Respon diterima`));
+
+      // Render jawaban utama
       await streamLLMResponse(stream);
+
+      // BONUS: Tampilkan sumber jika RAG aktif
+      if (contextText !== "") {
+        console.log(
+          `\n${color.gray("│")}  ${color.dim("💡 Bersumber dari dokumen yang di-scan.")}`,
+        );
+      }
     } catch (error: any) {
       s.stop(color.red("Request Gagal"));
       console.log(
@@ -68,5 +103,5 @@ async function main() {
 
 main().catch((err) => {
   console.error(color.red("System Failure:"), err);
-  process.exit(1);
+  // process.exit(1);
 });

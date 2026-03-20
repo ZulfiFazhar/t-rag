@@ -6,8 +6,7 @@
   "scripts": {
     "start": "bun src/index.ts",
     "dev": "bun --watch src/index.ts",
-    "build": "bun build --compile src/index.ts --outfile vscry-bot",
-    "build:exe": "bun build --compile src/index.ts --outfile vscry-bot.exe"
+    "build": "bun build --compile src/index.ts --outfile vscry-bot"
   },
   "devDependencies": {
     "@types/bun": "latest"
