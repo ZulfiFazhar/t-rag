@@ -71,9 +71,7 @@ export class ConfigManager {
   private load() {
     if (!fs.existsSync(configPath)) {
       console.log(
-        color.green(
-          `\n File config.json tidak ditemukan. Membuat file default baru...`,
-        ),
+        color.green(`\n File config.json not found. Creating default file...`),
       );
       try {
         fs.writeFileSync(
@@ -82,13 +80,11 @@ export class ConfigManager {
           "utf-8",
         );
         console.log(
-          color.green(` File config.json berhasil dibuat di: ${configPath}\n`),
+          color.green(` File config.json created at: ${configPath}\n`),
         );
       } catch (err) {
         console.error(
-          color.red(
-            `\n Gagal membuat file config.json secara otomatis: ${err}`,
-          ),
+          color.red(`\n Failed to create config.json automatically: ${err}`),
         );
         process.exit(1);
       }
@@ -98,25 +94,30 @@ export class ConfigManager {
       const rawData = fs.readFileSync(configPath, "utf-8");
       this.data = JSON.parse(rawData);
 
-      // LOGIKA MIGRASI: Ubah struktur lama ke baru
+      // MIGRATION LOGIC: Convert old structure to new
       if (!this.data.lastActive.chatModelIdx) {
         this.data.lastActive.chatModelIdx = this.data.lastActive.modelIdx || 0;
         this.data.lastActive.embedModelIdx = 0;
       }
 
+      // --- NEW: Migration for active document ---
+      if (this.data.lastActive.documentName === undefined) {
+        this.data.lastActive.documentName = null;
+      }
+
       this.data.configs.forEach((c: any) => {
-        // 1. Migrasi array bawaan lama
+        // 1. Migrate old default array
         if (c.models) {
           c.chatModels = c.models;
           delete c.models;
         }
 
-        // 2. Migrasi array custom lama ke customChatModels (DIPERBAIKI)
+        // 2. Migrate old custom array to customChatModels (FIXED)
         if (c.customModels) {
           if (!c.customChatModels) c.customChatModels = [];
-          // Gabungkan isi lama ke penampung baru agar tidak hilang
+          // Merge old content into new container so it's not lost
           c.customChatModels = [...c.customChatModels, ...c.customModels];
-          // Hapus key lama
+          // Remove old key
           delete c.customModels;
         }
 
@@ -128,7 +129,7 @@ export class ConfigManager {
     } catch (err) {
       console.error(
         color.red(
-          `\n Format config.json rusak atau tidak valid. Silakan perbaiki struktur JSON-nya atau hapus file tersebut agar sistem bisa membuat ulang yang baru.`,
+          `\n config.json is corrupted or invalid. Please fix the JSON structure or delete the file to let the system recreate it.`,
         ),
       );
       process.exit(1);
@@ -140,7 +141,7 @@ export class ConfigManager {
       fs.writeFileSync(configPath, JSON.stringify(this.data, null, 2), "utf-8");
     } catch (err) {
       console.log(
-        `${color.gray("│")}  ${color.red("Gagal menyimpan perubahan ke config.json")}`,
+        `${color.gray("│")}  ${color.red("Failed to save changes to config.json")}`,
       );
     }
   }

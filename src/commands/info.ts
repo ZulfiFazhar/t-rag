@@ -10,11 +10,11 @@ export function handleInfoCommand(activeProvider: string) {
   const currentKey = configManager.data.configs[appState.configIdx].apiKey;
 
   const apiKeyStatus = currentKey
-    ? color.green(" Terisi")
-    : color.yellow(" Kosong (Not Set)");
+    ? color.green(" Set")
+    : color.yellow(" Empty (Not Set)");
 
   const infoText = [
-    color.green(" Informasi Sistem Saat Ini:"),
+    color.green("Current System Information:"),
     `Provider     : ${color.green(activeProvider)}`,
     `Chat Model   : ${color.green(currentChatModel)}`,
     `Embed Model  : ${color.green(currentEmbed)}`,
@@ -32,15 +32,16 @@ export function handleInfoCommand(activeProvider: string) {
 
 export function handleHelpCommand() {
   const helpText = [
-    "Daftar Perintah Sistem:",
-    "/info       - Melihat status konfigurasi saat ini",
-    "/provider   - Mengganti, menambah, edit, hapus Provider LLM",
-    "/models     - Mengganti, menambah, edit, hapus Model kustom",
-    "/embeddings - Mengganti, menambah, edit, hapus Model Embedding",
-    "/baseurl    - Mengecek dan mengubah target API endpoint",
-    "/scan       - Mengunggah file PDF dan memprosesnya",
-    "/apikey     - Menyetel atau menghapus API Key",
-    "/help       - Menampilkan bantuan ini",
+    "System Commands:",
+    "/info       - View current configuration status",
+    "/provider   - Switch, add, edit, or delete an LLM Provider",
+    "/models     - Switch, add, edit, or delete a custom Chat Model",
+    "/embeddings - Switch, add, edit, or delete an Embedding Model",
+    "/baseurl    - Check and change the API endpoint target",
+    "/scan       - Upload a PDF file and process it for RAG",
+    "/apikey     - Set or clear the API Key",
+    "/help       - Show this help message",
+    "/exit       - Exit the chat session",
   ].join("\n");
   console.log(
     helpText

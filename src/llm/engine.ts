@@ -1,4 +1,7 @@
 import color from "picocolors";
+import * as fs from "fs";
+import * as path from "path";
+
 import { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { Embeddings } from "@langchain/core/embeddings";
 import { ChatOpenAI, OpenAIEmbeddings } from "@langchain/openai";
@@ -9,20 +12,43 @@ import { MemoryVectorStore } from "@langchain/classic/vectorstores/memory";
 import { configManager } from "../core/config";
 import { appState } from "../core/state";
 
+const VECTOR_CACHE_PATH = path.resolve(
+  process.cwd(),
+  "documents",
+  ".vector_cache.json",
+);
+
 export let activeChatModel: BaseChatModel | null = null;
 export let activeEmbeddingModel: Embeddings | null = null;
 
-// State untuk menyimpan dokumen yang sedang aktif
 export let activeVectorStore: MemoryVectorStore | null = null;
 export let activeDocumentName: string | null = null;
 
-// Fungsi helper untuk mengatur Vector Store dari perintah /scan
 export function setActiveDocument(
   store: MemoryVectorStore | null,
   name: string | null,
 ) {
   activeVectorStore = store;
   activeDocumentName = name;
+
+  configManager.data.lastActive.documentName = name;
+  configManager.save();
+
+  if (store && name) {
+    try {
+      const dataToSave = JSON.stringify(store.memoryVectors);
+      fs.writeFileSync(VECTOR_CACHE_PATH, dataToSave, "utf-8");
+    } catch (e) {
+      console.log(
+        `${color.gray("│")}  ${color.yellow(" Failed to save vector cache to disk.")}`,
+      );
+    }
+  } else {
+    // Jika dikosongkan, hapus file cache-nya
+    if (fs.existsSync(VECTOR_CACHE_PATH)) {
+      fs.unlinkSync(VECTOR_CACHE_PATH);
+    }
+  }
 }
 
 export async function initializeClients() {
@@ -45,7 +71,6 @@ export async function initializeClients() {
 
   const lowerProvider = provider.toLowerCase().trim();
 
-  // Inisialisasi Chat Model (Kode Anda yang sudah ada)
   try {
     switch (lowerProvider) {
       case "openai":
@@ -77,28 +102,47 @@ export async function initializeClients() {
         });
     }
 
-    // Inisialisasi Embedding Model
     activeEmbeddingModel = createEmbeddingClient(
       provider,
       embedModel,
       apiKey,
       baseUrl,
     );
+
+    const savedDocName = configManager.data.lastActive.documentName;
+
+    if (savedDocName && fs.existsSync(VECTOR_CACHE_PATH)) {
+      try {
+        const rawVectors = fs.readFileSync(VECTOR_CACHE_PATH, "utf-8");
+        const parsedVectors = JSON.parse(rawVectors);
+
+        const store = new MemoryVectorStore(activeEmbeddingModel);
+        store.memoryVectors = parsedVectors;
+
+        activeVectorStore = store;
+        activeDocumentName = savedDocName;
+      } catch (err) {
+        activeVectorStore = null;
+        activeDocumentName = null;
+      }
+    } else {
+      activeVectorStore = null;
+      activeDocumentName = null;
+    }
   } catch (err) {
     activeChatModel = null;
     activeEmbeddingModel = null;
     console.log(
-      `${color.gray("│")}  ${color.red(" Gagal menginisialisasi LLM/Embedding Client.")}`,
+      `${color.gray("│")}  ${color.red(" Failed to initialize LLM/Embedding Client.")}`,
     );
   }
 }
 
-// PASTIKAN ADA PARAMETER baseUrl DI SINI
 export function createEmbeddingClient(
   provider: string,
   model: string,
   apiKey: string,
-  baseUrl?: string, // <--- WAJIB ADA
+  baseUrl?: string,
 ) {
   const lowerProvider = provider.toLowerCase();
 
@@ -107,14 +151,13 @@ export function createEmbeddingClient(
       return new OpenAIEmbeddings({
         modelName: model,
         apiKey: apiKey,
-        configuration: baseUrl ? { baseURL: baseUrl } : undefined, // <--- WAJIB ADA
+        configuration: baseUrl ? { baseURL: baseUrl } : undefined,
       });
     default:
-      // Fallback ke OpenAI kompatibel (untuk Ollama/LM Studio)
       return new OpenAIEmbeddings({
         modelName: model,
         apiKey: apiKey || "not-needed",
-        configuration: baseUrl ? { baseURL: baseUrl } : undefined, // <--- WAJIB ADA
+        configuration: baseUrl ? { baseURL: baseUrl } : undefined,
       });
   }
 }

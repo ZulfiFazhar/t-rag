@@ -1,4 +1,6 @@
 import "./core/polyfill";
+import * as fs from "fs";
+import * as path from "path";
 
 import * as p from "@clack/prompts";
 import color from "picocolors";
@@ -17,10 +19,13 @@ import {
 import { renderHeader } from "./ui/header";
 
 async function main() {
-  // 1. Inisialisasi client
+  const docsPath = path.resolve(process.cwd(), "documents");
+  if (!fs.existsSync(docsPath)) {
+    fs.mkdirSync(docsPath, { recursive: true });
+  }
+
   await initializeClients();
 
-  // 2. Render Header UI
   renderHeader();
 
   let continueChat = true;
@@ -28,7 +33,7 @@ async function main() {
   while (continueChat) {
     const userInput = await getLiveInput();
 
-    if (userInput.toLowerCase() === "keluar") {
+    if (userInput.toLowerCase() === "/exit") {
       continueChat = false;
       continue;
     }
@@ -43,67 +48,63 @@ async function main() {
       const currentProvider =
         configManager.data.configs[appState.configIdx].provider.toUpperCase();
       console.log(
-        `${color.gray("│")}  ${color.red(` Client tidak terhubung ke ${currentProvider}.`)}`,
+        `${color.gray("│")}  ${color.red(` Client not connected to ${currentProvider}.`)}`,
       );
       console.log(
-        `${color.gray("│")}  ${color.dim("Gunakan /apikey atau cek konfigurasi Base URL Anda.")}`,
+        `${color.gray("│")}  ${color.dim("Use /apikey or check your Base URL configuration.")}`,
       );
       continue;
     }
 
     const s = p.spinner();
-    s.start(`Sedang berpikir...`);
+    s.start(`Thinking...`);
 
     try {
       let promptMessages: any[] = [];
       let contextText = "";
 
-      // LOGIKA RAG (RETRIEVAL)
       if (activeVectorStore) {
-        s.message("Mencari referensi dokumen yang relevan...");
-        // Cari 3 potongan teks paling relevan
+        s.message("Searching for relevant document references...");
         const results = await activeVectorStore.similaritySearch(userInput, 3);
 
         if (results.length > 0) {
           contextText = results
-            .map((r, i) => `[Referens ${i + 1}]:\n${r.pageContent}`)
+            .map((r, i) => `[Reference ${i + 1}]:\n${r.pageContent}`)
             .join("\n\n");
 
-          const ragSystemPrompt = `Gunakan konteks dokumen berikut untuk menjawab pertanyaan pengguna secara akurat. Jika jawaban tidak ada di dalam konteks, katakan bahwa Anda tidak mengetahuinya berdasarkan dokumen, lalu jawab dengan pengetahuan umum Anda.\n\nKONTEKS DOKUMEN:\n${contextText}`;
+          const ragSystemPrompt = `Use the following document context to accurately answer the user's question. If the answer is not found in the context, state that you do not know based on the document, then answer using your general knowledge.\n\nDOCUMENT CONTEXT:\n${contextText}`;
 
           promptMessages.push(new SystemMessage(ragSystemPrompt));
         }
       }
 
-      // Masukkan pertanyaan pengguna
       promptMessages.push(new HumanMessage(userInput));
 
-      s.message("Menghasilkan jawaban...");
+      s.message("Generating response...");
       const stream = await activeChatModel.stream(promptMessages);
 
-      s.stop(color.dim(`Respon diterima`));
+      s.stop(color.dim(`Response received`));
 
-      // Render jawaban utama
       await streamLLMResponse(stream);
 
-      // BONUS: Tampilkan sumber jika RAG aktif
       if (contextText !== "") {
         console.log(
-          `\n${color.gray("│")}  ${color.dim("💡 Bersumber dari dokumen yang di-scan.")}`,
+          `\n${color.gray("│")}  ${color.dim("💡 Sourced from the scanned document.")}`,
         );
       }
     } catch (error: any) {
-      s.stop(color.red("Request Gagal"));
+      s.stop(color.red("Request Failed"));
       console.log(
         `${color.gray("│")}  ${color.red(` Error: ${error.message}`)}`,
       );
     }
   }
 
-  p.outro(color.green("Koneksi ditutup. Sampai jumpa!"));
+  p.outro(color.green("Connection closed. Goodbye!"));
+  process.exit();
 }
 
 main().catch((err) => {
   console.error(color.red("System Failure:"), err);
-  // process.exit(1);
+  process.exit(1);
 });

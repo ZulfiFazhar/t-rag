@@ -17,38 +17,41 @@ export async function handleModelsCommand(
     label: idx < defaultModels.length ? m : `${m} ${color.dim("(Custom)")}`,
   }));
 
-  options.push({ value: "add", label: color.green(" Tambah Model Custom") });
+  options.push({ value: "add", label: color.green(" Add Custom Model") });
 
   if (customModels.length > 0) {
-    options.push({ value: "edit", label: color.yellow(" Edit Model Custom") });
-    options.push({ value: "delete", label: color.red(" Hapus Model Custom") });
+    options.push({ value: "edit", label: color.yellow(" Edit Custom Model") });
+    options.push({
+      value: "delete",
+      label: color.red(" Delete Custom Model"),
+    });
   }
-  options.push({ value: "cancel", label: color.dim(" Batal") });
+  options.push({ value: "cancel", label: color.dim(" Cancel") });
 
   const safeInitialValue = `select_${Math.min(appState.chatModelIdx, allModels.length - 1)}`;
 
   const action = await p.select({
-    message: `Menu Model untuk ${activeProvider} (Aktif: ${allModels[appState.chatModelIdx]}):`,
+    message: `Model Menu for ${activeProvider} (Active: ${allModels[appState.chatModelIdx]}):`,
     options: options,
     initialValue: safeInitialValue,
   });
 
   if (p.isCancel(action) || action === "cancel") {
-    console.log(`${color.gray("│")}  ${color.yellow("Aksi dibatalkan.")}`);
+    console.log(`${color.gray("│")}  ${color.yellow("Action cancelled.")}`);
   } else if (action === "add") {
     const newModelInput = await p.text({
-      message: "Masukkan nama model custom:",
+      message: "Enter custom model name:",
     });
     if (!p.isCancel(newModelInput) && (newModelInput as string).trim() !== "") {
       const customModelName = (newModelInput as string).trim();
 
       if (allModels.includes(customModelName)) {
-        console.log(`${color.gray("│")}  ${color.yellow(`Model sudah ada.`)}`);
+        console.log(
+          `${color.gray("│")}  ${color.yellow(`Model already exists.`)}`,
+        );
       } else {
-        // DIPERBAIKI DI SINI: Gunakan customChatModels
         currentConfig.customChatModels.push(customModelName);
 
-        // Update State & Persistensi ke model baru
         const updatedModels = appState.getActiveChatModels();
         const newIdx = updatedModels.length - 1;
         appState.chatModelIdx = newIdx;
@@ -56,7 +59,7 @@ export async function handleModelsCommand(
 
         configManager.save();
         console.log(
-          `${color.gray("│")}  ${color.green(` Model kustom disimpan & diaktifkan!`)}`,
+          `${color.gray("│")}  ${color.green(` Custom model saved & activated!`)}`,
         );
       }
     }
@@ -66,24 +69,23 @@ export async function handleModelsCommand(
       label: m,
     }));
     const toEdit = await p.select({
-      message: "Pilih model custom yang ingin DIEDIT:",
+      message: "Select the custom model to EDIT:",
       options: editOptions,
     });
 
     if (!p.isCancel(toEdit)) {
       const oldName = customModels[toEdit as number];
       const newNameInput = await p.text({
-        message: `Ubah "${oldName}" menjadi:`,
+        message: `Rename "${oldName}" to:`,
         initialValue: oldName,
       });
       if (!p.isCancel(newNameInput) && (newNameInput as string).trim() !== "") {
-        // DIPERBAIKI DI SINI: Gunakan customChatModels
         currentConfig.customChatModels[toEdit as number] = (
           newNameInput as string
         ).trim();
         configManager.save();
         console.log(
-          `${color.gray("│")}  ${color.green(` Model berhasil diperbarui.`)}`,
+          `${color.gray("│")}  ${color.green(` Model updated successfully.`)}`,
         );
       }
     }
@@ -93,33 +95,30 @@ export async function handleModelsCommand(
       label: m,
     }));
     const toDel = await p.select({
-      message: "Pilih model custom yang ingin DIHAPUS:",
+      message: "Select the custom model to DELETE:",
       options: delOptions,
     });
 
     if (!p.isCancel(toDel)) {
-      // DIPERBAIKI DI SINI: Gunakan customChatModels
       currentConfig.customChatModels.splice(toDel as number, 1);
 
-      // Reset ke model pertama jika yang dihapus sedang aktif
       appState.chatModelIdx = 0;
       configManager.data.lastActive.chatModelIdx = 0;
 
       configManager.save();
       console.log(
-        `${color.gray("│")}  ${color.green(` Model berhasil dihapus.`)}`,
+        `${color.gray("│")}  ${color.green(` Model deleted successfully.`)}`,
       );
     }
   } else if (typeof action === "string" && action.startsWith("select_")) {
     const newIdx = parseInt(action.replace("select_", ""));
     appState.chatModelIdx = newIdx;
 
-    // Simpan Pilihan Terakhir
     configManager.data.lastActive.chatModelIdx = newIdx;
     configManager.save();
 
     console.log(
-      `${color.gray("│")}  ${color.green(` Model aktif disimpan: ${allModels[newIdx]}`)}`,
+      `${color.gray("│")}  ${color.green(` Active model saved: ${allModels[newIdx]}`)}`,
     );
   }
 }

@@ -20,4 +20,5 @@ export const COMMANDS_LIST = [
   "/scan",
   "/info",
   "/help",
+  "/exit",
 ];

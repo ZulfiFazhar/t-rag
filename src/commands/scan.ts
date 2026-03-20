@@ -1,9 +1,9 @@
-import * as p from "@clack/prompts";
-import color from "picocolors";
 import * as fs from "fs";
 import * as path from "path";
-import { readFile } from "node:fs/promises";
-// @ts-ignore
+
+import * as p from "@clack/prompts";
+import color from "picocolors";
+
 import PDFParser from "pdf2json";
 import { Document } from "@langchain/core/documents";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
@@ -36,52 +36,48 @@ async function loadPDF(filePath: string): Promise<Document[]> {
 export async function handleScanCommand() {
   const docsPath = path.resolve(process.cwd(), "documents");
 
-  // Buat folder jika belum ada
   if (!fs.existsSync(docsPath)) {
     fs.mkdirSync(docsPath, { recursive: true });
     console.log(
-      `${color.gray("│")}  ${color.yellow(`Folder 'documents' dibuat. Silakan masukkan file PDF ke dalamnya.`)}`,
+      `${color.gray("│")}  ${color.yellow(`Folder 'documents' created. Please add PDF files to it.`)}`,
     );
     return;
   }
 
-  // Cari semua file PDF
   const files = fs
     .readdirSync(docsPath)
     .filter((f) => f.toLowerCase().endsWith(".pdf"));
 
   if (files.length === 0) {
     console.log(
-      `${color.gray("│")}  ${color.yellow(`Tidak ada file PDF ditemukan di folder 'documents'.`)}`,
+      `${color.gray("│")}  ${color.yellow(`No PDF files found in the 'documents' folder.`)}`,
     );
     return;
   }
 
   const options = files.map((f) => ({ value: f, label: f }));
-  options.push({ value: "cancel", label: color.dim(" Batal") });
+  options.push({ value: "cancel", label: color.dim(" Cancel") });
 
   const selectedFile = await p.select({
-    message: "Pilih dokumen untuk di-embed (RAG):",
+    message: "Select a document to embed (RAG):",
     options: options,
   });
 
   if (p.isCancel(selectedFile) || selectedFile === "cancel") {
-    console.log(
-      `${color.gray("│")}  ${color.yellow("Pemindaian dibatalkan.")}`,
-    );
+    console.log(`${color.gray("│")}  ${color.yellow("Scan cancelled.")}`);
     return;
   }
 
   if (!activeEmbeddingModel) {
     console.log(
-      `${color.gray("│")}  ${color.red("Embedding model belum siap. Periksa API Key / Base URL Anda.")}`,
+      `${color.gray("│")}  ${color.red("Embedding model is not ready. Please check your API Key / Base URL.")}`,
     );
     return;
   }
 
   const targetPath = path.join(docsPath, selectedFile as string);
   const s = p.spinner();
-  s.start(`Membaca dan memecah dokumen ${selectedFile}...`);
+  s.start(`Reading and splitting document ${selectedFile}...`);
 
   try {
     const rawDocs = await loadPDF(targetPath);
@@ -91,22 +87,22 @@ export async function handleScanCommand() {
     });
     const docs = await splitter.splitDocuments(rawDocs);
 
-    s.message(`Membuat vektor embedding untuk ${docs.length} potongan teks...`);
+    s.message(`Creating embedding vectors for ${docs.length} text chunks...`);
     const vectorStore = await MemoryVectorStore.fromDocuments(
       docs,
       activeEmbeddingModel,
     );
 
-    // Simpan ke state global
+    // Save to global state
     setActiveDocument(vectorStore, selectedFile as string);
 
     s.stop(
       color.green(
-        ` Dokumen ${selectedFile} berhasil di-embed dan siap digunakan!`,
+        ` Document ${selectedFile} successfully embedded and ready to use!`,
       ),
     );
   } catch (err: any) {
-    s.stop(color.red(` Gagal memproses dokumen.`));
+    s.stop(color.red(` Failed to process document.`));
     console.log(`${color.gray("│")}  ${color.red(err.message)}`);
   }
 }

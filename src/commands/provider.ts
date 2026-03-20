@@ -18,72 +18,71 @@ export async function handleProviderCommand(activeProvider: string) {
 
   options.push({
     value: "add",
-    label: color.green(" Tambah Provider Custom"),
+    label: color.green(" Add Custom Provider"),
   });
 
   if (customIndices.length > 0) {
     options.push({
       value: "edit",
-      label: color.yellow(" Edit Provider Custom"),
+      label: color.yellow(" Edit Custom Provider"),
     });
     options.push({
       value: "delete",
-      label: color.red(" Hapus Provider Custom"),
+      label: color.red(" Delete Custom Provider"),
     });
   }
-  options.push({ value: "cancel", label: color.dim(" Batal") });
+  options.push({ value: "cancel", label: color.dim(" Cancel") });
 
   const action = await p.select({
-    message: `Menu Provider (Aktif: ${activeProvider}):`,
+    message: `Provider Menu (Active: ${activeProvider}):`,
     options: options,
     initialValue: `select_${appState.configIdx}`,
   });
 
   if (p.isCancel(action) || action === "cancel") {
-    console.log(`${color.gray("│")}  ${color.yellow("Aksi dibatalkan.")}`);
+    console.log(`${color.gray("│")}  ${color.yellow("Action cancelled.")}`);
   } else if (action === "add") {
     // 1. Nama Provider (Wajib)
     const newProvName = await p.text({
-      message: "Nama Provider Baru (cth: Ollama):",
+      message: "New Provider Name (e.g.: Ollama):",
     });
     if (p.isCancel(newProvName) || !(newProvName as string).trim()) {
       console.log(
-        `${color.gray("│")}  ${color.yellow("Dibatalkan (Nama wajib diisi).")}`,
+        `${color.gray("│")}  ${color.yellow("Cancelled (Name is required).")}`,
       );
       return;
     }
 
     // 2. Base URL (Wajib untuk custom provider biasanya)
     const newProvUrl = await p.text({
-      message: "Base URL (cth: http://localhost:11434/v1):",
+      message: "Base URL (e.g.: http://localhost:11434/v1):",
     });
     if (p.isCancel(newProvUrl) || !(newProvUrl as string).trim()) {
       console.log(
-        `${color.gray("│")}  ${color.yellow("Dibatalkan (Base URL wajib diisi).")}`,
+        `${color.gray("│")}  ${color.yellow("Cancelled (Base URL is required).")}`,
       );
       return;
     }
 
     // 3. API Key (Opsional)
     const newApiKey = await p.text({
-      message: "API Key (Kosongkan jika tidak perlu):",
+      message: "API Key (Leave empty if not needed):",
     });
-    if (p.isCancel(newApiKey)) return; // Batal jika tekan Esc/Ctrl+C
+    if (p.isCancel(newApiKey)) return; // Cancel if Esc/Ctrl+C is pressed
 
     // 4. Chat Model (Opsional)
     const newChatModel = await p.text({
-      message: "Nama Chat Model Pertama (Opsional, cth: llama3):",
+      message: "First Chat Model Name (Optional, e.g.: llama3):",
     });
     if (p.isCancel(newChatModel)) return;
 
     // 5. Embedding Model (Opsional)
     const newEmbedModel = await p.text({
-      message:
-        "Nama Embedding Model Pertama (Opsional, cth: nomic-embed-text):",
+      message: "First Embedding Model Name (Optional, e.g.: nomic-embed-text):",
     });
     if (p.isCancel(newEmbedModel)) return;
 
-    // --- PROSES PENYIMPANAN ---
+    // --- SAVE PROCESS ---
     const chatModelsArray = (newChatModel as string).trim()
       ? [(newChatModel as string).trim()]
       : [];
@@ -94,12 +93,12 @@ export async function handleProviderCommand(activeProvider: string) {
 
     const newIdx = configManager.data.configs.length;
 
-    // Sesuaikan dengan struktur JSON yang baru dipisah (Chat & Embed)
+    // Align with the new separated JSON structure (Chat & Embed)
     configManager.data.configs.push({
       provider: (newProvName as string).trim(),
       baseurl: (newProvUrl as string).trim(),
       apiKey: apiKeyString,
-      chatModels: [], // Default bawaan kosong untuk custom
+      chatModels: [], // Default empty for custom
       customChatModels: chatModelsArray,
       embeddingModels: [],
       customEmbeddingModels: embedModelsArray,
@@ -118,7 +117,7 @@ export async function handleProviderCommand(activeProvider: string) {
     configManager.save();
 
     console.log(
-      `${color.gray("│")}  ${color.green(` Provider kustom berhasil ditambahkan & diaktifkan!`)}`,
+      `${color.gray("│")}  ${color.green(` Custom provider successfully added & activated!`)}`,
     );
   } else if (action === "edit") {
     const editOpts = customIndices.map((idx: number) => ({
@@ -126,14 +125,14 @@ export async function handleProviderCommand(activeProvider: string) {
       label: allConfigs[idx].provider.toUpperCase(),
     }));
     const toEdit = await p.select({
-      message: "Pilih provider untuk DIEDIT NAMANYA:",
+      message: "Select provider to EDIT ITS NAME:",
       options: editOpts,
     });
 
     if (!p.isCancel(toEdit)) {
       const oldName = allConfigs[toEdit as number].provider;
       const newNameInput = await p.text({
-        message: `Ubah nama "${oldName}" menjadi:`,
+        message: `Rename "${oldName}" to:`,
         initialValue: oldName,
       });
 
@@ -143,7 +142,7 @@ export async function handleProviderCommand(activeProvider: string) {
         ).trim();
         configManager.save();
         console.log(
-          `${color.gray("│")}  ${color.green(` Nama provider berhasil diperbarui.`)}`,
+          `${color.gray("│")}  ${color.green(` Provider name successfully updated.`)}`,
         );
       }
     }
@@ -153,7 +152,7 @@ export async function handleProviderCommand(activeProvider: string) {
       label: allConfigs[idx].provider.toUpperCase(),
     }));
     const toDel = await p.select({
-      message: "Pilih provider untuk DIHAPUS:",
+      message: "Select provider to DELETE:",
       options: delOpts,
     });
 
@@ -163,7 +162,7 @@ export async function handleProviderCommand(activeProvider: string) {
 
       configManager.data.configs.splice(idxToDel, 1);
 
-      // Reset ke default jika yang dihapus sedang aktif
+      // Reset to default if the deleted one is currently active
       if (appState.configIdx === idxToDel) {
         appState.configIdx = 0;
         appState.chatModelIdx = 0;
@@ -178,18 +177,18 @@ export async function handleProviderCommand(activeProvider: string) {
 
       configManager.save();
       console.log(
-        `${color.gray("│")}  ${color.green(` Provider "${delName}" berhasil dihapus.`)}`,
+        `${color.gray("│")}  ${color.green(` Provider "${delName}" successfully deleted.`)}`,
       );
     }
   } else if (typeof action === "string" && action.startsWith("select_")) {
     const newIdx = parseInt(action.replace("select_", ""));
     appState.configIdx = newIdx;
 
-    // Saat ganti provider, reset indeks model agar tidak merujuk ke indeks yang tidak ada
+    // When switching provider, reset model indices to avoid referencing non-existent indices
     appState.chatModelIdx = 0;
     appState.embedModelIdx = 0;
 
-    // Simpan Pilihan Terakhir
+    // Save Last Selection
     configManager.data.lastActive.configIdx = newIdx;
     configManager.data.lastActive.chatModelIdx = 0;
     configManager.data.lastActive.embedModelIdx = 0;

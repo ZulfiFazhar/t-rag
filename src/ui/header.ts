@@ -11,13 +11,11 @@ export function renderHeader() {
   const currentConfig = configManager.data.configs[appState.configIdx];
   const currentProvider = currentConfig.provider.toUpperCase();
 
-  // --- RENDER HEADER BOX ---
   console.log(
     `${color.gray("┌")}${color.bgGreen(color.black(" Terminal RAG SYSTEM v1.0 "))}`,
   );
   console.log(`${color.gray("│")}`);
 
-  // --- LOGIKA KONDISIONAL ---
   if (activeChatModel) {
     const currentChatModel =
       appState.getActiveChatModels()[appState.chatModelIdx] || "None";
@@ -36,21 +34,25 @@ export function renderHeader() {
 
     const docStatus = activeDocumentName
       ? color.cyan(activeDocumentName)
-      : color.dim("Kosong (Tidak ada RAG)");
+      : color.dim("Empty (No RAG)");
     console.log(
-      `${color.gray("│")}  ${color.dim("  Dokumen Aktif    : ")}${docStatus}`,
+      `${color.gray("│")}  ${color.dim("󱪙  Active Document  : ")}${docStatus}`,
     );
   } else {
     console.log(
-      `${color.gray("│")}  ${color.red(` Gagal terhubung ke ${currentProvider}`)}`,
+      `${color.gray("│")}  ${color.red(` Failed to connect to ${currentProvider}`)}`,
     );
     console.log(
-      `${color.gray("│")}  ${color.dim("Silakan cek API Key Anda via '/apikey' atau ganti provider via '/provider'.")}`,
+      `${color.gray("│")}  ${color.dim("Please check your API Key via '/apikey' or change provider via '/provider'.")}`,
     );
   }
 
   console.log(`${color.gray("│")}`);
   console.log(
-    `${color.gray("│")}  ${color.dim("Ketik '/help' untuk melihat perintah sistem.")}`,
+    `${color.gray("│")}  ${color.dim("Type '/help' to see available system commands.")}`,
+  );
+
+  console.log(
+    `${color.gray("│")}  ${color.dim("Save PDF files in the 'documents' folder and type '/scan' for AI RAG.")}`,
   );
 }

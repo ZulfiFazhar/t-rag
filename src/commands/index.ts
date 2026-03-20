@@ -49,16 +49,15 @@ export async function processCommand(command: string) {
       break;
     default:
       console.log(
-        `${color.gray("│")}  ${color.red(" Perintah tidak dikenal. Ketik /help.")}`,
+        `${color.gray("│")}  ${color.red(" Unknown command. Type /help.")}`,
       );
       return;
   }
 
   if (!needsReconnect) return;
 
-  // --- LOGIKA AUTO-RETRY ---
   const s = p.spinner();
-  s.start(color.dim("Menyelaraskan konfigurasi..."));
+  s.start(color.dim("Syncing configuration..."));
 
   await initializeClients();
 
@@ -66,22 +65,20 @@ export async function processCommand(command: string) {
     configManager.data.configs[appState.configIdx].provider.toUpperCase();
 
   if (activeChatModel) {
-    s.stop(color.green(` Sistem berhasil terhubung ke ${updatedProvider}`));
+    s.stop(color.green(` Successfully connected to ${updatedProvider}`));
 
-    // --- LOGIKA RESTART UI (RELOADING) ---
     const r = p.spinner();
-    r.start(color.dim("Reloading antarmuka..."));
+    r.start(color.dim("Reloading interface..."));
 
     await new Promise((resolve) => setTimeout(resolve, 2000));
 
     r.stop();
 
-    // PANGGIL FUNGSI REUSABLE DI SINI
     renderHeader();
   } else {
     s.stop(
       color.yellow(
-        ` Konfigurasi diperbarui, namun ${updatedProvider} belum terhubung.`,
+        ` Configuration updated, but ${updatedProvider} is not connected yet.`,
       ),
     );
   }
